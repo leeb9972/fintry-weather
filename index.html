@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0065bd">
+<meta name="theme-color" content="#091627">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fintry Weather">
@@ -16,24 +16,49 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 </head>
-<body>
+<body class="dashboard">
 <div id="site-header"></div>
 
 <main class="wrap">
-  <section class="hero">
-    <h1>Fintry, Dundee: Weather for Tayside, Angus &amp; Fife</h1>
-    <p>Forecasts, rain radar and severe weather watch for Fintry and the surrounding area, from the Angus glens to the Fife coast. Made for storm chasers, everyday users and severe weather watchers.</p>
-    <div class="picker" id="picker" role="tablist" aria-label="Choose a location"></div>
+  <section class="hero station-hero">
+    <canvas id="wavePixels" width="480" height="150" aria-hidden="true"></canvas>
+    <div class="station-title">
+      <p class="coordinates">56.482° N &nbsp; 2.918° W</p>
+      <h1>Fintry Weather Station</h1>
+      <p>Local readings, radar and forecasts for Dundee, Angus, Tayside and Fife.</p>
+    </div>
   </section>
+  <details class="locations"><summary>Forecast locations</summary>
+    <div class="picker" id="picker" role="group" aria-label="Choose a location"></div>
+  </details>
 
   <section id="now" class="card now" aria-live="polite">
     <div class="loading">Loading forecast…</div>
   </section>
 
-  <section id="storm" class="card">
-    <h2>Storm watch</h2>
-    <div id="stormBody" class="storm"></div>
-  </section>
+  <div class="signal-grid">
+    <section id="storm" class="card signal">
+      <h2>Storm watch</h2>
+      <p class="sub">Local model signals · next 48 hours</p>
+      <div id="stormBody" class="storm" aria-live="polite">Loading storm outlook…</div>
+      <div id="officialWarnings" class="signal-note" aria-live="polite">Checking Met Office regional feed…</div>
+      <a href="https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings">Official Met Office warnings</a>
+      <a href="storms.html">Storm tracker</a>
+    </section>
+    <section id="aurora" class="card signal">
+      <h2>Aurora alerts</h2>
+      <p class="sub">NOAA space weather · next 24 hours</p>
+      <div id="auroraBody" aria-live="polite">Loading geomagnetic outlook…</div>
+      <a href="https://www.spaceweather.gov/products/aurora-30-minute-forecast">NOAA aurora oval</a>
+      <a href="https://aurorawatch.lancs.ac.uk/">AuroraWatch UK</a>
+    </section>
+    <section id="marine" class="card signal">
+      <h2>North Sea waves</h2>
+      <p class="sub">Off Arbroath · Open-Meteo Marine</p>
+      <div id="marineBody" aria-live="polite">Loading wave forecast…</div>
+      <a href="https://weather.metoffice.gov.uk/specialist-forecasts/coast-and-sea/inshore-waters-forecast">Met Office inshore waters</a>
+    </section>
+  </div>
 
   <section class="card">
     <h2>Next 24 hours</h2>
@@ -41,7 +66,7 @@
   </section>
 
   <section id="hist" class="card" hidden>
-    <h2>Fintry station history <span class="sub">recorded by the weather station</span><a class="more" href="history.html">Full history →</a></h2>
+    <h2>Fintry station history <span class="sub">recorded by the weather station</span><a class="more" href="history.html">Full history</a></h2>
     <div class="chips" id="histMetric" role="tablist" aria-label="Measurement"></div>
     <div id="histChart"></div>
   </section>
@@ -71,6 +96,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="common.js"></script>
 <script src="app.js"></script>
+<script src="signals.js"></script>
 <script data-goatcounter="https://fintryweather.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

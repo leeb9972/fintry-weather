@@ -11,16 +11,17 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 </head>
-<body>
+<body class="dashboard archive">
 <div id="site-header"></div>
 
 <main class="wrap">
   <section class="hero">
-    <h1>Weather history</h1>
+    <h1>Station archive</h1>
     <p>Temperature, wind, pressure, humidity and rainfall recorded by the Fintry weather station. Hover or tap a chart to read off exact values.</p>
     <div class="picker" id="ranges" role="tablist" aria-label="Choose a time period"></div>
   </section>
 
+  <div class="archive-tools"><button id="downloadHistory" type="button" disabled>Download hourly CSV</button></div>
   <section id="summary" class="card"><div class="loading">Loading history…</div></section>
 
   <section class="card"><h2>Temperature <span class="sub" id="tempSub"></span></h2><div id="cTemp"></div></section>
@@ -30,7 +31,7 @@
   <section class="card"><h2>Humidity</h2><div id="cHum"></div></section>
 
   <section class="card">
-    <h2>Daily summary</h2>
+    <h2>Daily summary <span class="sub" id="dailyCount"></span></h2>
     <div class="tablewrap"><table id="dailyTable"></table></div>
   </section>
 </main>

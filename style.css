@@ -108,3 +108,51 @@ td.good{color:var(--ok)} td.bad{color:var(--red)} td.warn{color:var(--amber)}
 .chips .gap{flex:1 0 12px}
 .card h2 a.more{float:right;font-size:.85rem;font-weight:400}
 .hist-note{color:var(--mute);font-size:.85rem;margin:6px 0 0}
+
+/* Forecast console and station archive */
+.dashboard{
+  --bg:#070f1b;--bg2:#0a1726;--card:#0e1e31;--line:#29435c;--text:#edf7ff;
+  --mute:#a5bfd3;--accent:#70efda;--saltire:#0b1929;--ok:#66edbc;
+  background:radial-gradient(ellipse at 88% 0,#162948 0,transparent 40rem),var(--bg);
+}
+.dashboard .wrap{max-width:1280px;padding-inline:clamp(14px,3vw,38px)}
+.dashboard .top{border-bottom:1px solid var(--line)}
+.dashboard .card{box-shadow:0 12px 32px #02071150}
+.dashboard .stat b,.dashboard .temp,.dashboard .coordinates,.dashboard .hr b{
+  font-family:"Cascadia Code","SFMono-Regular",Consolas,monospace;
+  font-variant-numeric:tabular-nums;
+}
+.station-hero{
+  position:relative;isolation:isolate;overflow:hidden;
+  min-height:250px;display:flex;align-items:center;margin:25px 0 12px;
+  border:1px solid #315775;border-radius:18px;padding:clamp(20px,4vw,54px);
+  background:repeating-linear-gradient(0deg,#56b7de0c 0 1px,transparent 1px 18px),
+    repeating-linear-gradient(90deg,#56b7de0c 0 1px,transparent 1px 18px),
+    linear-gradient(110deg,#102438,#131c40);
+}
+.station-hero h1{font-size:clamp(2.1rem,5vw,4.3rem);letter-spacing:-.055em;line-height:1.05;margin-bottom:.55rem}
+.station-hero .coordinates{color:#86f5ce;letter-spacing:.12em;font-size:.88rem}
+.station-hero p:last-child{margin:0}
+.station-title{position:relative}
+#wavePixels{position:absolute;right:0;bottom:0;width:min(83%,720px);height:auto;z-index:-1;image-rendering:pixelated;pointer-events:none}
+.locations{padding:10px 15px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.locations summary{cursor:pointer;color:var(--accent)}
+.locations .picker{margin-top:12px}
+.signal-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:14px;margin:18px 0}
+.signal-grid .card{margin:0;min-width:0}
+.signal h2{font-size:1.26rem;margin-bottom:2px}
+.signal .sub,.signal-note,.signal-place{color:var(--mute);font-size:.88rem}
+.signal .sub{margin:0 0 14px}
+.signal-place{margin:0}
+.signal-note{margin:12px 0}
+.signal-note ul{padding-inline-start:20px}
+.signal > a{font-size:.88rem;display:inline-block;margin:6px 12px 0 0}
+.signal-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.signal-stats .stat{background:#091727}
+.archive-tools{margin-top:12px}
+.archive-tools button{border:1px solid var(--accent);border-radius:8px;color:var(--accent);background:#0e1e31;padding:8px 14px;font:inherit;cursor:pointer}
+.archive-tools button:disabled{opacity:.55;cursor:default}
+.dashboard :focus-visible{outline:2px solid #f4d367;outline-offset:3px}
+@media(max-width:940px){.signal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.signal-grid #storm{grid-column:1/-1}}
+@media(max-width:600px){.signal-grid{grid-template-columns:1fr}.station-hero{min-height:205px;padding-bottom:55px}#wavePixels{width:100%;opacity:.65}}
+@media(prefers-reduced-motion:reduce){.dashboard{scroll-behavior:auto}}

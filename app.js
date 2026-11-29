@@ -1,12 +1,14 @@
 "use strict";
 
-let selected = Number(new URLSearchParams(location.search).get("p")) || 0;
+const requestedPlace = Number(new URLSearchParams(location.search).get("p"));
+let selected = Number.isInteger(requestedPlace) && PLACES[requestedPlace] ? requestedPlace : 0;
+let placeRequest = 0;
 let map, markers = [], overview = [];
 const stationActive = () => station && selected === 0;
 
 function buildPicker() {
   $("picker").innerHTML = PLACES.map((p, i) =>
-    `<button type="button" role="tab" data-i="${i}" class="${i === selected ? "on" : ""}">${esc(p.name)}</button>`).join("");
+    `<button type="button" aria-pressed="${i === selected}" data-i="${i}" class="${i === selected ? "on" : ""}">${esc(p.name)}</button>`).join("");
   $("picker").onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
     select(Number(b.dataset.i));
@@ -15,15 +17,22 @@ function buildPicker() {
 
 function select(i) {
   selected = i;
-  [...$("picker").children].forEach((b, k) => b.classList.toggle("on", k === i));
+  [...$("picker").children].forEach((b, k) => {
+    b.classList.toggle("on", k === i);
+    b.setAttribute("aria-pressed", String(k === i));
+  });
   const u = new URL(location); u.searchParams.set("p", i); history.replaceState(null, "", u);
   loadPlace();
   if (map) map.flyTo([PLACES[i].lat, PLACES[i].lon], Math.max(map.getZoom(), 9), { duration: 0.8 });
 }
 
 async function loadPlace() {
+  const request = ++placeRequest;
   const p = PLACES[selected];
   $("now").innerHTML = '<div class="loading">Loading forecast…</div>';
+  $("stormBody").textContent = `Loading storm outlook for ${p.name}…`;
+  $("hourly").textContent = "";
+  $("daily").textContent = "";
   const url = `${API}?latitude=${p.lat}&longitude=${p.lon}` +
     "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl,cloud_cover" +
     "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_gusts_10m,cape,snowfall" +
@@ -34,8 +43,11 @@ async function loadPlace() {
     if (!res.ok) throw new Error(res.status);
     const d = await res.json();
     await loadStation();
+    if (request !== placeRequest) return;
     renderNow(p, d); renderStorm(d); renderHourly(d); renderDaily(d);
   } catch (e) {
+    if (request !== placeRequest) return;
+    $("stormBody").textContent = "Local storm outlook unavailable.";
     $("now").innerHTML = `<div class="loading">Couldn't load the forecast (${esc(e.message)}). Check your connection and try again.</div>`;
   }
 }
@@ -67,13 +79,17 @@ function renderNow(p, d) {
       <div class="stat"><b>${r(c.relative_humidity_2m)}%</b><span>Humidity</span></div>
       <div class="stat"><b>${r(c.pressure_msl)} hPa</b><span>Pressure</span></div>
       <div class="stat"><b>${c.precipitation} mm</b><span>Rain (last hr)</span></div>${stationActive() && station.rain_today_mm != null ? `<div class="stat"><b>${station.rain_today_mm} mm</b><span>Rain today</span></div>` : ""}
+      <div class="stat"><b>${Number.isFinite(c.cloud_cover) ? c.cloud_cover + "%" : "—"}</b><span>Model cloud cover</span></div>
       <div class="stat"><b>${sr} / ${ss}</b><span>Sunrise / sunset</span></div>${stationActive() && station.high_24h_c != null ? `<div class="stat"><b>${station.high_24h_c}° / ${station.low_24h_c}°</b><span>24h high / low</span></div>` : ""}
     </div>`;
 }
 
 // Heuristic storm watch from model output. Not an official warning.
 function renderStorm(d) {
-  const h = d.hourly, n = 48, out = [];
+  const start = d.hourly.time.findIndex((time) => time >= d.current.time.slice(0, 13) + ":00");
+  const first = Math.max(0, start);
+  const h = Object.fromEntries(Object.entries(d.hourly).map(([key, values]) => [key, values.slice(first, first + 48)]));
+  const n = h.time.length, out = [];
   const idx = (fn) => { for (let i = 0; i < n; i++) if (fn(i)) return i; return -1; };
   const when = (i) => { const t = new Date(h.time[i]); return t.toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" }); };
   const maxOf = (a) => Math.max(...a.slice(0, n).map((v) => v ?? 0));
@@ -95,13 +111,12 @@ function renderStorm(d) {
   if (ts >= 0) out.push(["amber", "Thunderstorms forecast", `Thunder in the forecast around ${when(ts)}.`]);
   else if (cape >= 500) out.push(["amber", "Convective potential", `CAPE reaches ${r(cape)} J/kg around ${when(ci)}. Showers could turn thundery.`]);
 
-  const cold = Math.min(...h.temperature_2m.slice(0, n));
+  const cold = Math.min(...h.temperature_2m.filter(Number.isFinite));
   if (cold <= -5) out.push(["amber", "Hard frost", `Down to ${t1(cold)}°C. Ice likely on untreated surfaces.`]);
 
   if (!out.length) out.push(["", "Nothing notable", "No strong winds, heavy rain, thunder or snow in the next 48 hours from the model data."]);
-  $("stormBody").innerHTML = out.map(([lvl, t, s]) =>
-    `<div class="alert ${lvl}"><strong>${esc(t)}</strong>${esc(s)}</div>`).join("") +
-    '<small style="color:var(--mute)">Automated guide from forecast model output, not an official warning. See Met Office warnings below.</small>';
+  $("stormBody").innerHTML = `<p class="signal-place">${esc(PLACES[selected].name)}</p>` + out.map(([lvl, t, s]) =>
+    `<div class="alert ${lvl}"><strong>${esc(t)}</strong>${esc(s)}</div>`).join("");
 }
 
 function renderHourly(d) {

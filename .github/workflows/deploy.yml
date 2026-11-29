@@ -7,6 +7,8 @@ on:
     branches: [main]
   repository_dispatch:
     types: [station-update]
+  schedule:
+    - cron: '17,47 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -52,11 +54,41 @@ jobs:
         if: github.event_name == 'repository_dispatch'
         run: node scripts/update-history.mjs station.json history.json
 
+      - name: Carry over live station readings for non-station deployments
+        if: github.event_name != 'repository_dispatch'
+        run: |
+          code=$(curl -sS --retry 2 --max-time 15 -o live-station.json -w "%{http_code}" "https://leeb9972.github.io/fintry-weather/station.json?t=$(date +%s)")
+          if [ "$code" = "200" ]; then
+            node -e 'const s=JSON.parse(require("fs").readFileSync("live-station.json")); if (!Number.isFinite(Date.parse(s.updated))) process.exit(1)'
+            cp live-station.json station.json
+          elif [ "$code" != "404" ]; then
+            echo "Could not carry over station readings (HTTP $code)."
+            exit 1
+          fi
+
+      - name: Fetch Met Office regional warnings
+        continue-on-error: true
+        run: |
+          curl --fail --silent --show-error --location --retry 2 --max-time 15 \
+            'https://weather.metoffice.gov.uk/public/data/PWSCache/WarningsRSS/Region/ta' -o regional-warnings.xml
+          python3 - <<'PY'
+          from datetime import datetime, timezone
+          from xml.etree import ElementTree as ET
+
+          tree = ET.parse("regional-warnings.xml")
+          root = tree.getroot()
+          if root.tag.rsplit("}", 1)[-1] not in {"rss", "feed"}:
+              raise ValueError("Unexpected Met Office feed format")
+          root.set("data-fetched-at", datetime.now(timezone.utc).isoformat())
+          tree.write("met-office-warnings.xml", encoding="utf-8", xml_declaration=True)
+          PY
+
       - name: Collect site files
         run: |
           mkdir _site
-          cp index.html snow.html storms.html history.html style.css common.js app.js snow.js storms.js history.js sw.js manifest.webmanifest station.json history.json _site/
+          cp index.html snow.html storms.html history.html style.css common.js app.js snow.js storms.js history.js signals.js sw.js manifest.webmanifest station.json history.json _site/
           cp -r icons _site/
+          if [ -s met-office-warnings.xml ]; then cp met-office-warnings.xml _site/; fi
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
