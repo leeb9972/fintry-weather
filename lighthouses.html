@@ -105,7 +105,7 @@ body.full-night [data-close] { float: right; margin: 0 0 .25rem .5rem; }
 <div class="map-controls">
 <button type="button" class="btn" data-in aria-label="Zoom in">+</button>
 <button type="button" class="btn" data-out aria-label="Zoom out">−</button>
-<button type="button" class="btn" data-motion>Pause beams</button>
+<button type="button" class="btn" data-motion>Pause animation</button>
 </div>
 <div class="map-bottom text-small"><span><b class="gold">●</b> Charted light</span><span><b class="historic">◇</b> Former or unconfirmed site</span><span><b style="color:#ffc49c">·</b> Settlement glow</span></div>
 </div>
@@ -123,6 +123,13 @@ body.full-night [data-close] { float: right; margin: 0 0 .25rem .5rem; }
   const find = selector => root.querySelector(selector);
   const {lights, land, cities} = JSON.parse(find('[data-map-records]').textContent);
   const map = find('canvas'), ctx = map.getContext('2d'), picker = find('select');
+  const waveTile = document.createElement('canvas');
+  waveTile.width = 480;
+  waveTile.height = 132;
+  const waveInk = waveTile.getContext('2d');
+  const waveColours = ['#695bff', '#377dff', '#20ddcf', '#86f5ce'];
+  let waveFrame = -1;
+  let wavePattern;
   const base = document.createElement('canvas'), bg = base.getContext('2d');
   const detail = find('[data-detail]'), motion = find('[data-motion]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -170,8 +177,7 @@ body.full-night [data-close] { float: right; margin: 0 0 .25rem .5rem; }
 
   function paintBase() {
     bg.setTransform(ratio,0,0,ratio,0,0);
-    bg.fillStyle='#081421';
-    bg.fillRect(0,0,width,height);
+    bg.clearRect(0,0,width,height);
     bg.save();
     bg.translate(transform.x,transform.y);
     bg.scale(transform.k,transform.k);
@@ -236,8 +242,37 @@ body.full-night [data-close] { float: right; margin: 0 0 .25rem .5rem; }
     bg.textBaseline='alphabetic';
   }
 
+  function paintSea(t) {
+    ctx.fillStyle = '#081421';
+    ctx.fillRect(0, 0, width, height);
+
+    const frame = Math.floor(t * 18);
+    if (waveFrame !== frame) {
+      waveFrame = frame;
+      const phase = frame / 18 / 1.3;
+      const circle = 2 * Math.PI;
+      waveInk.clearRect(0, 0, waveTile.width, waveTile.height);
+      waveColours.forEach((colour, row) => {
+        waveInk.fillStyle = colour;
+        for (let x = 0; x < waveTile.width; x += 6) {
+          const angle = x / waveTile.width * circle;
+          const y = 42 + row * 16 + 20 * Math.sin(angle + phase + row / 2) +
+            10 * Math.sin(angle * 3 - phase);
+          waveInk.globalAlpha = (0.12 + row * 0.034) * (0.68 + 0.32 * Math.cos(angle - phase));
+          waveInk.fillRect(x, Math.round(y / 6) * 6, 4, 4);
+        }
+      });
+      waveInk.globalAlpha = 1;
+      wavePattern = ctx.createPattern(waveTile, 'repeat');
+    }
+    ctx.fillStyle = wavePattern;
+    ctx.fillRect(0, 0, width, height);
+  }
+
   function draw(t) {
     if (!width) return;
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    paintSea(t);
     ctx.setTransform(1,0,0,1,0,0);
     ctx.drawImage(base,0,0);
     ctx.setTransform(ratio,0,0,ratio,0,0);
@@ -338,7 +373,7 @@ body.full-night [data-close] { float: right; margin: 0 0 .25rem .5rem; }
   }
   function syncMotion() {
     cancelAnimationFrame(request);
-    motion.textContent=animate?'Pause beams':'Play beams';
+    motion.textContent=animate?'Pause animation':'Play animation';
     if (animate) request=requestAnimationFrame(tick);
     else draw(clock);
   }
