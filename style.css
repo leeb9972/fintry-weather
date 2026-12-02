@@ -132,7 +132,9 @@ td.good{color:var(--ok)} td.bad{color:var(--red)} td.warn{color:var(--amber)}
 }
 .station-hero h1{font-size:clamp(2.1rem,5vw,4.3rem);letter-spacing:-.055em;line-height:1.05;margin-bottom:.55rem}
 .station-hero .coordinates{color:#86f5ce;letter-spacing:.12em;font-size:.88rem}
-.station-hero p:last-child{margin:0}
+.station-hero p{margin:0}
+.history-cta{display:inline-block;margin-top:16px;padding:8px 14px;border:1px solid var(--accent);border-radius:8px;background:var(--bg);font-weight:600;text-decoration:none}
+.history-cta:hover{text-decoration:underline}
 .station-title{position:relative}
 #wavePixels{position:absolute;right:0;bottom:0;width:min(83%,720px);height:auto;z-index:-1;image-rendering:pixelated;pointer-events:none}
 .locations{padding:10px 15px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
