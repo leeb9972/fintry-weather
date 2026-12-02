@@ -44,6 +44,7 @@ body.full-night #scottish-lights {
   position: relative;
 }
 body.full-night .map-head { padding: .65rem 1rem; background: #0e1d2a; }
+.back-link { display: inline-block; margin-bottom: .5rem; text-decoration: none; font-size: .875rem; }
 body.full-night #scottish-lights canvas { position: absolute; inset: 0; height: 100%; }
 body.full-night .map-frame { min-height: 0; }
 body.full-night .picker {
@@ -98,7 +99,7 @@ body.full-night [data-close] { float: right; margin: 0 0 .25rem .5rem; }
 #scottish-lights dd {margin:0}
 #scottish-lights [hidden] {display:none}
 </style>
-<header class="map-head"><a href="index.html">Fintry Weather Station</a><h1>Scotland’s lighthouses</h1><p class="text-small text-muted" data-count></p></header>
+<header class="map-head"><a class="btn back-link" href="index.html">Back to Fintry Weather Station</a><h1>Scotland’s lighthouses</h1><p class="text-small text-muted" data-count></p></header>
 <div class="map-frame">
 <canvas role="img" aria-label="Map of Scotland and its islands with animated lighthouse beams. Use the lighthouse list to select any location by keyboard."></canvas>
 <div class="map-controls">
