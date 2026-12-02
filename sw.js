@@ -1,6 +1,6 @@
 // Fintry Weather Station service worker.
 // App shell: cached for instant start-up. Weather data: always network first.
-const CACHE = "fintry-shell-v6";
+const CACHE = "fintry-shell-v7";
 const SHELL = ["./", "index.html", "snow.html", "storms.html", "history.html", "style.css", "common.js", "app.js", "signals.js", "snow.js", "storms.js", "history.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {

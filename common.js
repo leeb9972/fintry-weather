@@ -263,7 +263,7 @@ function metricSeries(key, rows, daily) {
 }
 
 function renderChrome(active) {
-  const nav = [["index.html", "now", "Now"], ["history.html", "history", "History"], ["snow.html", "snow", "Snow"], ["storms.html", "storms", "Storms"], ["index.html#map", "radar", "Radar"], ["https://scotland-lighthouses-map.leeb9972.chatgpt.site", "lighthouses", "Lighthouse map"], ["#sources", "sources", "Data sources"]];
+  const nav = [["index.html", "now", "Now"], ["history.html", "history", "History"], ["snow.html", "snow", "Snow"], ["storms.html", "storms", "Storms"], ["index.html#map", "radar", "Radar"], ["lighthouses.html", "lighthouses", "Lighthouse map"], ["#sources", "sources", "Data sources"]];
   const hd = document.getElementById("site-header");
   if (hd) hd.innerHTML = `<header class="top"><div class="wrap bar">
     <a class="brand" href="index.html"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M3 3 L21 21 M21 3 L3 21" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>Fintry Weather Station</a>

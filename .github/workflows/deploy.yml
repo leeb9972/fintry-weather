@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -86,7 +87,7 @@ jobs:
       - name: Collect site files
         run: |
           mkdir _site
-          cp index.html snow.html storms.html history.html style.css common.js app.js snow.js storms.js history.js signals.js sw.js manifest.webmanifest station.json history.json _site/
+          cp index.html lighthouses.html snow.html storms.html history.html style.css common.js app.js snow.js storms.js history.js signals.js sw.js manifest.webmanifest station.json history.json _site/
           cp -r icons _site/
           if [ -s met-office-warnings.xml ]; then cp met-office-warnings.xml _site/; fi
 
@@ -94,5 +95,21 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+          name: github-pages-${{ github.run_attempt }}
+      - name: Wait for the Pages artifact to be listed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
+        run: |
+          for attempt in {1..15}; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$ARTIFACT_NAME"               --jq '.artifacts[] | select(.expired == false) | .name' | grep -Fxq "$ARTIFACT_NAME"; then
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Pages artifact did not become visible."
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
