@@ -30,6 +30,7 @@ const FIELDS = {
   lightning_last_km: { unit: "", min: 0, max: 1000 },
   lightning_last_count: { unit: "", min: 0, max: 100000 },
   alert_message: { text: true },
+  sky: { text: true }, // cloud type from Home Assistant, e.g. "Fog / Stratus"
 };
 
 const TO = {

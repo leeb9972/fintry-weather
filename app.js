@@ -34,8 +34,8 @@ async function loadPlace() {
   $("hourly").textContent = "";
   $("daily").textContent = "";
   const url = `${API}?latitude=${p.lat}&longitude=${p.lon}` +
-    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl,cloud_cover" +
-    "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_gusts_10m,cape,snowfall" +
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,is_day,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl,cloud_cover" +
+    "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,is_day,wind_gusts_10m,cape,snowfall" +
     "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max,sunrise,sunset,precipitation_probability_max" +
     "&forecast_days=7" + COMMON;
   try {
@@ -52,9 +52,20 @@ async function loadPlace() {
   }
 }
 
+// Icon and label for "now". For Fintry the station's own sky reading (fog, cloud type) refines the
+// model's guess, but only when it's dry: if rain is falling or forecast, the model's rain icon stays.
+function currentLook(c, useStation) {
+  if (useStation && station.sky) {
+    const wet = c.weather_code >= 51 || station.rain_rate_mm_h > 0 || station.rain_last_hour_mm > 0;
+    const sky = !wet && skyLook(station.sky, c.is_day);
+    if (sky) return sky;
+  }
+  return wmo(c.weather_code, c.is_day);
+}
+
 function renderNow(p, d) {
   let c = d.current;
-  const [icon, desc] = wmo(c.weather_code);
+  const [icon, desc] = currentLook(c, stationActive());
   let badge = "";
   if (stationActive()) {
     const o = station;
@@ -126,7 +137,7 @@ function renderHourly(d) {
   if (start < 0) start = 0;
   let html = "";
   for (let i = start; i < start + 24 && i < h.time.length; i++) {
-    const t = h.time[i].slice(11, 16), [ic] = wmo(h.weather_code[i]);
+    const t = h.time[i].slice(11, 16), [ic] = wmo(h.weather_code[i], h.is_day[i]);
     const pp = h.precipitation_probability[i] ?? 0;
     html += `<div class="hr"><div class="t">${t}</div><div class="i">${ic}</div><b>${t1(h.temperature_2m[i])}°</b>
       <span class="bar" style="width:${Math.max(4, pp * 0.6)}%"></span><div class="rain">${pp}%</div>
@@ -148,7 +159,7 @@ function renderDaily(d) {
 
 async function loadOverview() {
   const url = `${API}?latitude=${PLACES.map((p) => p.lat).join(",")}&longitude=${PLACES.map((p) => p.lon).join(",")}` +
-    "&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,precipitation" + COMMON;
+    "&current=temperature_2m,weather_code,is_day,wind_speed_10m,wind_gusts_10m,precipitation" + COMMON;
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error(res.status);
@@ -166,7 +177,7 @@ function renderGlance() {
   $("glance").innerHTML = "<thead><tr><th>Place</th><th></th><th>Temp</th><th>Wind</th><th>Gusts</th><th>Rain</th></tr></thead><tbody>" +
     PLACES.map((p, i) => {
       const c = overview[i]?.current; if (!c) return "";
-      const [ic, desc] = wmo(c.weather_code);
+      const [ic, desc] = currentLook(c, i === 0 && !!station);
       return `<tr data-i="${i}"><td>${esc(p.name)}</td><td title="${desc}">${ic}</td><td>${t1(c.temperature_2m)}°C</td>
         <td>${r(c.wind_speed_10m)} mph</td><td>${r(c.wind_gusts_10m)} mph</td><td>${c.precipitation} mm</td></tr>`;
     }).join("") + "</tbody>";
@@ -183,7 +194,7 @@ function renderPins() {
     const c = overview[i]?.current; if (!c) return;
     const icon = L.divIcon({ className: "", html: `<div class="pin">${t1(c.temperature_2m)}°</div>`, iconSize: [46, 22], iconAnchor: [23, 11] });
     const m = L.marker([p.lat, p.lon], { icon, title: p.name }).addTo(map);
-    m.bindTooltip(`${p.name}: ${wmo(c.weather_code)[1]}, gusts ${r(c.wind_gusts_10m)} mph`);
+    m.bindTooltip(`${p.name}: ${currentLook(c, i === 0 && !!station)[1]}, gusts ${r(c.wind_gusts_10m)} mph`);
     m.on("click", () => select(i));
     markers.push(m);
   });

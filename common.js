@@ -34,7 +34,27 @@ const WMO = {
   85: ["🌨️", "Snow showers"], 86: ["❄️", "Heavy snow showers"],
   95: ["⛈️", "Thunderstorm"], 96: ["⛈️", "Thunderstorm, hail"], 99: ["⛈️", "Severe thunderstorm, hail"],
 };
-const wmo = (c) => WMO[c] || ["❔", "Unknown"];
+// After dark the sun icons become moon / plain cloud icons
+const NIGHT = {
+  0: ["🌙", "Clear sky"], 1: ["🌙", "Mainly clear"], 2: ["☁️", "Partly cloudy"],
+  51: ["🌧️", "Light drizzle"], 53: ["🌧️", "Drizzle"], 61: ["🌧️", "Light rain"], 80: ["🌧️", "Light showers"],
+};
+const wmo = (c, isDay = 1) => (!isDay && NIGHT[c]) || WMO[c] || ["❔", "Unknown"];
+
+// The Fintry station's own sky reading (a cloud type worked out in Home Assistant) -> [icon, label]
+function skyLook(sky, isDay = 1) {
+  const s = String(sky || "").trim().toLowerCase();
+  if (!s) return null;
+  if (s.startsWith("fog")) return ["🌫️", "Fog"];
+  if (s === "cumulonimbus") return ["⛈️", "Storm cloud"];
+  if (s === "clear sky") return isDay ? ["☀️", "Clear sky"] : ["🌙", "Clear sky"];
+  if (s === "nimbostratus") return ["☁️", "Thick rain cloud"];
+  if (["stratus", "stratocumulus overcast", "altostratus"].includes(s)) return ["☁️", "Overcast"];
+  if (["stratocumulus", "cumulus / stratocumulus", "altocumulus"].includes(s)) return [isDay ? "⛅" : "☁️", "Cloudy"];
+  if (s === "cumulus") return [isDay ? "🌤️" : "☁️", "Fair-weather cloud"];
+  if (s.startsWith("cirrus")) return [isDay ? "🌤️" : "🌙", "Thin high cloud"];
+  return null;
+}
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const r = (n) => Math.round(n);
