@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1200px;height:630px;overflow:hidden}
+body{font-family:"Segoe UI",Arial,Helvetica,sans-serif;position:relative;
+  background:linear-gradient(180deg,#0b1b2b 0%,#10283d 55%,#1d4a6b 100%)}
+.stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:.55}
+.hill{position:absolute;left:-100px;right:-100px;bottom:-40px;height:190px;background:#07131f;border-radius:50% 50% 0 0/100% 100% 0 0}
+.hill.b{bottom:-70px;height:170px;background:#0c2236;left:300px;right:-300px}
+.pole{position:absolute;left:598px;top:420px;width:14px;height:260px;background:linear-gradient(90deg,#6c7a86,#9aa8b4,#6c7a86)}
+.sign{position:absolute;left:140px;top:70px;width:920px;height:330px;background:#fff;border-radius:26px;
+  box-shadow:0 14px 40px #000a, inset 0 0 0 10px #fff, inset 0 0 0 16px #111;}
+.sign h1{margin:0;position:absolute;left:0;right:0;top:34px;text-align:center;font-size:150px;line-height:1;letter-spacing:6px;color:#111;font-weight:800}
+.sign .sub{position:absolute;left:0;right:0;top:205px;text-align:center;font-size:44px;color:#111;font-weight:600;letter-spacing:1px}
+.sign .rule{position:absolute;left:70px;right:70px;top:190px;height:5px;background:#111;border-radius:3px}
+.sign .sub2{position:absolute;left:0;right:0;top:262px;text-align:center;font-size:28px;color:#333;letter-spacing:.5px}
+.bolt{position:absolute;top:92px;font-size:70px}
+.chips{position:absolute;left:0;right:0;top:470px;text-align:center}
+.chips span{display:inline-block;margin:0 6px;background:#142f47;border:1px solid #24485f;color:#eaf2f8;border-radius:999px;padding:8px 20px;font-size:26px}
+.url{position:absolute;left:0;right:0;top:548px;text-align:center;font-size:44px;font-weight:700;color:#4cc3ff}
+</style></head><body>
+<div class="stars" id="stars"></div>
+<div class="hill b"></div><div class="hill"></div>
+<div class="pole"></div>
+<div class="sign">
+  <h1>FINTRY</h1>
+  <div class="rule"></div>
+  <div class="sub">Dundee Weather Station</div>
+  <div class="sub2">Live weather &middot; Rain radar &middot; Snow &middot; Storms &middot; History</div>
+</div>
+<div class="chips"><span>&#128225; Live from the station</span><span>&#127783;&#65039; Radar</span><span>&#10052;&#65039; Snow</span><span>&#9889; Storms</span><span>&#128200; History</span></div>
+<div class="url">is.gd/fintryweather</div>
+<script>
+const s=document.getElementById('stars');let h='';let seed=7;const r=()=>(seed=seed*16807%2147483647)/2147483647;
+for(let i=0;i<60;i++)h+=`<i style="left:${r()*1200}px;top:${r()*330}px;opacity:${.2+r()*.5}"></i>`;s.innerHTML=h;
+</script>
+</body></html>
