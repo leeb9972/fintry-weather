@@ -1,7 +1,7 @@
 "use strict";
 
 const PLACES = [
-  { name: "Fintry, Dundee", lat: 56.482, lon: -2.918 },
+  { name: "Fintry, Dundee", lat: 56.49229, lon: -2.94326 },
   { name: "Dundee centre", lat: 56.462, lon: -2.9707 },
   { name: "Broughty Ferry", lat: 56.466, lon: -2.87 },
   { name: "Tayport", lat: 56.448, lon: -2.883 },
