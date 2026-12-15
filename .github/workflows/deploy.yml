@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # push the history-data branch
   actions: read
   pages: write
   id-token: write
@@ -36,24 +36,45 @@ jobs:
           DATA: ${{ github.event.client_payload.data }}
         run: node scripts/build-station.mjs
 
-      # history.json lives on the deployed site. Pull the live copy so each deployment extends it;
-      # the copy committed to the repo is only the starting point (used while the site has none).
-      - name: Carry over history from the live site
+      # history.json is kept on the history-data branch (one commit, overwritten each time).
+      # It must not be read back from the live site: GitHub's CDN caches it for 10 minutes and ignores
+      # cache-busting queries, so a run could start from a copy that misses the previous run's reading.
+      # The copy committed to main is only the starting point (used while the branch does not exist).
+      - name: Carry over history from the history-data branch
         run: |
-          code=$(curl -s --retry 5 --retry-delay 10 --retry-all-errors -o live-history.json -w "%{http_code}" "https://leeb9972.github.io/fintry-weather/history.json?t=$(date +%s)")
-          if [ "$code" = "200" ] && node -e 'const h=JSON.parse(require("fs").readFileSync("live-history.json"));if(!Array.isArray(h.rows)||h.rows.length<1)process.exit(1)'; then
-            cp live-history.json history.json
-            echo "Using live history"
-          elif [ "$code" = "404" ]; then
-            echo "No live history yet, using the committed copy"
+          rc=0; git ls-remote --exit-code --heads origin history-data >/dev/null 2>&1 || rc=$?
+          if [ "$rc" = "0" ]; then
+            git fetch --depth=1 origin history-data
+            git show FETCH_HEAD:history.json > data-history.json
+            node -e 'const h=JSON.parse(require("fs").readFileSync("data-history.json"));if(!Array.isArray(h.rows)||h.rows.length<1)process.exit(1)'
+            cp data-history.json history.json
+            echo "Using history from the history-data branch"
+          elif [ "$rc" = "2" ]; then
+            echo "No history-data branch yet, using the committed copy"
           else
-            echo "Could not fetch live history (HTTP $code). Stopping so history is not lost."
+            echo "Could not reach the repository (exit $rc). Stopping so history is not lost."
             exit 1
           fi
 
       - name: Add the latest reading to history
         if: github.event_name == 'repository_dispatch'
         run: node scripts/update-history.mjs station.json history.json
+
+      # Saved before deploying, so the branch is always the newest copy even if the deploy step fails.
+      - name: Save history to the history-data branch
+        if: github.event_name == 'repository_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          d=$(mktemp -d)
+          cp history.json "$d/"
+          cd "$d"
+          git init -q -b history-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add history.json
+          git commit -qm "History up to $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" history-data
 
       - name: Carry over live station readings for non-station deployments
         if: github.event_name != 'repository_dispatch'

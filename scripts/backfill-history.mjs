@@ -65,5 +65,6 @@ const h = emptyHistory();
 h.cols = COLS;
 h.rows = [...rows.values()].sort((a, b) => a[0] - b[0]);
 h.updated = new Date().toISOString();
-writeFileSync(new URL("../history.json", import.meta.url), JSON.stringify(h) + "\n");
+// OUT=path writes somewhere else (e.g. to merge into a live history); default is the committed seed.
+writeFileSync(process.env.OUT || new URL("../history.json", import.meta.url), JSON.stringify(h) + "\n");
 console.log(`Wrote history.json: ${h.rows.length} rows, ${new Date(h.rows[0][0] * 1000).toISOString()} to ${new Date(h.rows.at(-1)[0] * 1000).toISOString()}`);
