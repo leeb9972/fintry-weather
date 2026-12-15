@@ -155,6 +155,9 @@ td.good{color:var(--ok)} td.bad{color:var(--red)} td.warn{color:var(--amber)}
 .archive-tools button{border:1px solid var(--accent);border-radius:8px;color:var(--accent);background:#0e1e31;padding:8px 14px;font:inherit;cursor:pointer}
 .archive-tools button:disabled{opacity:.55;cursor:default}
 .dashboard :focus-visible{outline:2px solid #f4d367;outline-offset:3px}
+.signal-grid #air{grid-column:1/-1}
+.signal-grid #air .signal-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:600px){.signal-grid #air .signal-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:940px){.signal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.signal-grid #storm{grid-column:1/-1}}
 @media(max-width:600px){.signal-grid{grid-template-columns:1fr}.station-hero{min-height:205px;padding-bottom:55px}#wavePixels{width:100%;opacity:.65}}
 @media(prefers-reduced-motion:reduce){.dashboard{scroll-behavior:auto}}

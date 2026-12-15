@@ -50,6 +50,30 @@ async function loadMarine() {
   }
 }
 
+async function loadAir() {
+  const panel = $("airBody");
+  try {
+    const url = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=56.482&longitude=-2.918" +
+      "&current=european_aqi,pm2_5,pm10,nitrogen_dioxide,ozone&timeformat=unixtime";
+    const { current } = await (await getSignal(url)).json();
+    if (!Number.isFinite(current?.european_aqi) || !Number.isFinite(current.time) ||
+        Math.abs(Date.now() - current.time * 1000) > 3 * HOUR) throw new Error("No current air quality");
+    const aqi = current.european_aqi;
+    const bands = [[20, "Good", ""], [40, "Fair", ""], [60, "Moderate", "amber"],
+      [80, "Poor", "amber"], [100, "Very poor", "red"], [Infinity, "Extremely poor", "red"]];
+    const [, label, tone] = bands.find(([max]) => aqi <= max);
+    const ug = (v) => Number.isFinite(v) ? v.toFixed(1) + " µg/m³" : "—";
+    panel.innerHTML = '<div class="alert ' + tone + '"><strong>' + label + '</strong>European AQI ' +
+      Math.round(aqi) + '</div><div class="signal-stats" style="margin-top:8px">' +
+      signalStat(ug(current.pm2_5), "PM2.5") + signalStat(ug(current.pm10), "PM10") +
+      signalStat(ug(current.nitrogen_dioxide), "Nitrogen dioxide") + signalStat(ug(current.ozone), "Ozone") +
+      '</div><p class="signal-note">Regional model estimate for ' + fmtTime(current.time * 1000) +
+      ' (UK time), not a reading from the station.</p>';
+  } catch {
+    panel.textContent = "Air quality model unavailable.";
+  }
+}
+
 async function loadOfficialWarnings() {
   const panel = $("officialWarnings");
   try {
@@ -122,10 +146,12 @@ function initWavePixels() {
 initWavePixels();
 loadAurora();
 loadMarine();
+loadAir();
 loadOfficialWarnings();
 setInterval(() => {
   if (document.hidden) return;
   loadAurora();
   loadMarine();
+  loadAir();
   loadOfficialWarnings();
 }, 15 * 60 * 1000);
