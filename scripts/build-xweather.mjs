@@ -42,7 +42,8 @@ try {
 } catch (e) { console.log("Rain nowcast: " + e.message); }
 
 try {
-  const road = await get(`roadweather/${PLACE}`);
+  // Without noroadcheck the point must be within 100 m of a road; with it, the nearest road within 20 km.
+  const road = await get(`roadweather/${PLACE}?filter=noroadcheck`);
   out.road = {
     name: String(road.road?.name || "").slice(0, 60),
     periods: road.periods.map((p) => [p.timestamp, p.summaryIndex]).filter(([t, i]) => t && [0, 1, 2].includes(i)),
