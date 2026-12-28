@@ -105,12 +105,20 @@ jobs:
           tree.write("met-office-warnings.xml", encoding="utf-8", xml_declaration=True)
           PY
 
+      - name: Fetch Xweather rain and road conditions
+        continue-on-error: true
+        env:
+          XWEATHER_CLIENT_ID: ${{ secrets.XWEATHER_CLIENT_ID }}
+          XWEATHER_CLIENT_SECRET: ${{ secrets.XWEATHER_CLIENT_SECRET }}
+        run: node scripts/build-xweather.mjs
+
       - name: Collect site files
         run: |
           mkdir _site
           cp index.html lighthouses.html snow.html storms.html history.html style.css common.js app.js snow.js storms.js history.js signals.js sw.js manifest.webmanifest station.json history.json _site/
           cp -r icons _site/
           if [ -s met-office-warnings.xml ]; then cp met-office-warnings.xml _site/; fi
+          if [ -s xweather.json ]; then cp xweather.json _site/; fi
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

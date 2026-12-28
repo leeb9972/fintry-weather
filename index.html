@@ -37,6 +37,21 @@
     <div class="loading">Loading forecast…</div>
   </section>
 
+  <div class="signal-grid xw">
+    <section id="nowcast" class="card signal" hidden>
+      <h2>Rain in the next hour</h2>
+      <p class="sub">Fintry · minute-by-minute nowcast</p>
+      <div id="nowcastBody" aria-live="polite"></div>
+      <a href="https://www.xweather.com/">Powered by Vaisala Xweather</a>
+    </section>
+    <section id="roads" class="card signal" hidden>
+      <h2>Road conditions</h2>
+      <p class="sub">Near Fintry · next 24 hours</p>
+      <div id="roadBody" aria-live="polite"></div>
+      <a href="https://www.xweather.com/">Powered by Vaisala Xweather</a>
+    </section>
+  </div>
+
   <div class="signal-grid">
     <section id="storm" class="card signal">
       <h2>Storm watch</h2>

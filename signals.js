@@ -112,6 +112,57 @@ async function loadOfficialWarnings() {
   }
 }
 
+// Xweather data is fetched by the deploy workflow; each card stays hidden unless its data is current.
+async function loadXweather() {
+  let data = {};
+  try { data = await (await getSignal("xweather.json")).json(); } catch { /* cards stay hidden */ }
+  const now = Date.now();
+  const age = now - Date.parse(data.fetched);
+
+  const rain = (data.rain || []).map(([t, mm]) => [t * 1000, mm]).filter(([t]) => t >= now - 60e3);
+  const showRain = age < 30 * 60e3 && rain.length >= 20;
+  $("nowcast").hidden = !showRain;
+  if (showRain) {
+    const wet = (mm) => mm >= 0.1;
+    const mins = (t) => Math.max(1, Math.round((t - now) / 60e3));
+    const span = mins(rain[rain.length - 1][0]);
+    const change = rain.find(([, mm]) => wet(mm) !== wet(rain[0][1]));
+    let title, detail, tone = "";
+    if (wet(rain[0][1])) {
+      tone = "amber";
+      title = change ? "Rain easing" : "Rain continuing";
+      detail = change ? "Dry in about " + mins(change[0]) + " minutes" : "No break expected for " + span + " minutes";
+    } else if (change) {
+      tone = "amber";
+      title = "Rain on the way";
+      detail = "Starting in about " + mins(change[0]) + " minutes";
+    } else {
+      title = "Staying dry";
+      detail = "No rain expected for " + span + " minutes";
+    }
+    $("nowcastBody").innerHTML = '<div class="alert ' + tone + '"><strong>' + title + '</strong>' + detail + '</div>' +
+      '<p class="signal-note">Peak ' + Math.max(...rain.map(([, mm]) => mm)).toFixed(1) + ' mm/h · updated ' +
+      fmtTime(Date.parse(data.fetched)) + ' (UK time)</p>';
+  }
+
+  // Each road period stays in force until the next one starts.
+  const road = (data.road?.periods || []).map(([t, i]) => [t * 1000, i]);
+  const ahead = road.filter(([t], n) => (road[n + 1]?.[0] ?? t + HOUR) > now && t < now + DAY);
+  const showRoad = age < 3 * HOUR && ahead.length > 0;
+  $("roads").hidden = !showRoad;
+  if (showRoad) {
+    const levels = [["Dry roads", "No issues expected", ""], ["Take care", "Roads may be wet", "amber"],
+      ["Adverse conditions", "Hazardous road surface possible", "red"]];
+    const [title, detail, tone] = levels[ahead[0][1]];
+    const worst = Math.max(...ahead.map(([, i]) => i));
+    const next = ahead.find(([, i]) => i === worst);
+    $("roadBody").innerHTML = '<div class="alert ' + tone + '"><strong>' + title + '</strong>' + detail + '</div>' +
+      '<p class="signal-note">' + (worst > ahead[0][1]
+        ? "Worsens to “" + levels[worst][0].toLowerCase() + "” from " + fmtTime(next[0])
+        : "No worse in the next 24 hours") + (data.road.name ? " · " + esc(data.road.name) : "") + '</p>';
+  }
+}
+
 function initWavePixels() {
   const canvas = $("wavePixels");
   const ctx = canvas.getContext("2d");
@@ -148,6 +199,8 @@ loadAurora();
 loadMarine();
 loadAir();
 loadOfficialWarnings();
+loadXweather();
+setInterval(() => { if (!document.hidden) loadXweather(); }, 5 * 60 * 1000);
 setInterval(() => {
   if (document.hidden) return;
   loadAurora();

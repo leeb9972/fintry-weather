@@ -1,6 +1,6 @@
 // Fintry Weather Station service worker.
 // App shell: cached for instant start-up. Weather data: always network first.
-const CACHE = "fintry-shell-v11";
+const CACHE = "fintry-shell-v12";
 const SHELL = ["./", "index.html", "snow.html", "storms.html", "history.html", "style.css", "common.js", "app.js", "signals.js", "snow.js", "storms.js", "history.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -18,7 +18,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   // Live data (forecast API, radar, map tiles): straight to the network.
   if (url.origin !== location.origin && !url.hostname.endsWith("unpkg.com")) return;
-  if (url.pathname.endsWith("/met-office-warnings.xml")) return;
+  if (url.pathname.endsWith("/met-office-warnings.xml") || url.pathname.endsWith("/xweather.json")) return;
   // Station readings and history: network first, last known copy if offline.
   if (url.pathname.endsWith("station.json") || url.pathname.endsWith("history.json")) {
     e.respondWith(fetch(req).then((r) => { const c = r.clone(); caches.open(CACHE).then((x) => x.put(req, c)); return r; })

@@ -148,6 +148,8 @@ td.good{color:var(--ok)} td.bad{color:var(--red)} td.warn{color:var(--amber)}
 .locations .picker{margin-top:12px}
 .signal-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:14px;margin:18px 0}
 .signal-grid .card{margin:0;min-width:0}
+.signal-grid.xw{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.signal-grid.xw:not(:has(>:not([hidden]))){display:none}
 .signal h2{font-size:1.26rem;margin-bottom:2px}
 .signal .sub,.signal-note,.signal-place{color:var(--mute);font-size:.88rem}
 .signal .sub{margin:0 0 14px}
