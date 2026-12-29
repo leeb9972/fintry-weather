@@ -3,7 +3,7 @@
 const requestedPlace = Number(new URLSearchParams(location.search).get("p"));
 let selected = Number.isInteger(requestedPlace) && PLACES[requestedPlace] ? requestedPlace : 0;
 let placeRequest = 0;
-let map, markers = [], overview = [];
+let overview = [];
 const stationActive = () => station && selected === 0;
 
 function buildPicker() {
@@ -23,7 +23,7 @@ function select(i) {
   });
   const u = new URL(location); u.searchParams.set("p", i); history.replaceState(null, "", u);
   loadPlace();
-  if (map) map.flyTo([PLACES[i].lat, PLACES[i].lon], Math.max(map.getZoom(), 9), { duration: 0.8 });
+  showOnMap();
 }
 
 async function loadPlace() {
@@ -167,7 +167,6 @@ async function loadOverview() {
     overview = Array.isArray(arr) ? arr : [arr];
     await loadStation();
     if (station && overview[0]) Object.assign(overview[0].current, { temperature_2m: station.temp_c ?? overview[0].current.temperature_2m, wind_speed_10m: station.wind_mph ?? overview[0].current.wind_speed_10m, wind_gusts_10m: station.gust_mph ?? overview[0].current.wind_gusts_10m, precipitation: station.rain_last_hour_mm ?? overview[0].current.precipitation });
-    renderGlance(); renderPins();
   } catch (e) {
     $("glance").innerHTML = `<tr><td>Couldn't load overview (${esc(e.message)}).</td></tr>`;
   }
@@ -187,62 +186,19 @@ function renderGlance() {
   };
 }
 
-function renderPins() {
-  if (!map) return;
-  markers.forEach((m) => m.remove()); markers = [];
-  PLACES.forEach((p, i) => {
-    const c = overview[i]?.current; if (!c) return;
-    const icon = L.divIcon({ className: "", html: `<div class="pin">${t1(c.temperature_2m)}°</div>`, iconSize: [46, 22], iconAnchor: [23, 11] });
-    const m = L.marker([p.lat, p.lon], { icon, title: p.name }).addTo(map);
-    m.bindTooltip(`${p.name}: ${currentLook(c, i === 0 && !!station)[1]}, gusts ${r(c.wind_gusts_10m)} mph`);
-    m.on("click", () => select(i));
-    markers.push(m);
-  });
+// ---------- Live radar map ----------
+// The compact view of Fintry Weather Live. It loads when scrolled near, as each radar picture is about half a megabyte.
+const mapFrame = $("mapEl");
+function showOnMap() {
+  const p = PLACES[selected];
+  if (mapFrame.src) mapFrame.contentWindow.postMessage({ fly: [p.lat, p.lon] }, location.origin);
 }
-
-// ---------- Radar (RainViewer) ----------
-let frames = [], layers = [], frameIdx = 0, timer = null, host = "";
-
-async function initMap() {
-  map = L.map("mapEl", { center: [56.5, -3.0], zoom: 9, minZoom: 7, maxZoom: 11 });
-  const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
-  L.tileLayer(esri + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-    attribution: 'Basemap © Esri, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Radar © <a href="https://www.rainviewer.com/">RainViewer</a>',
-    maxZoom: 11,
-  }).addTo(map);
-  map.createPane("labels").style.zIndex = 450;
-  map.getPane("labels").style.pointerEvents = "none";
-  L.tileLayer(esri + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { pane: "labels", maxZoom: 11 }).addTo(map);
-  try {
-    const j = await (await fetch("https://api.rainviewer.com/public/weather-maps.json")).json();
-    host = j.host; frames = j.radar.past.concat(j.radar.nowcast || []);
-    // Preload every frame as its own hidden layer so switching frames is instant.
-    layers = frames.map((f) => L.tileLayer(`${host}${f.path}/256/{z}/{x}/{y}/2/1_0.png`,
-      { opacity: 0, maxNativeZoom: 7, maxZoom: 11, zIndex: 300, keepBuffer: 4 }).addTo(map));
-    showFrame(j.radar.past.length - 1);
-  } catch (e) { $("radarTime").textContent = "Radar unavailable right now."; }
-  $("playBtn").onclick = togglePlay;
-}
-
-function showFrame(i) {
-  const f = frames[i]; if (!f) return;
-  layers.forEach((l, k) => l.setOpacity(k === i ? 0.6 : 0));
-  frameIdx = i;
-  const t = new Date(f.time * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  $("radarTime").textContent = `Radar: ${t}${f.time * 1000 > Date.now() ? " (forecast)" : ""} · frame ${i + 1}/${frames.length}`;
-}
-
-function togglePlay() {
-  if (timer) { clearTimeout(timer); timer = null; $("playBtn").textContent = "▶ Play radar"; return; }
-  if (!frames.length) return;
-  $("playBtn").textContent = "⏸ Pause";
-  showFrame(0);
-  const step = () => {
-    const next = frameIdx + 1;
-    if (next >= frames.length) { timer = setTimeout(() => { showFrame(0); timer = setTimeout(step, 600); }, 1500); return; }
-    showFrame(next); timer = setTimeout(step, 600);
-  };
-  timer = setTimeout(step, 600);
+function initMap() {
+  mapFrame.onload = () => { if (selected) showOnMap(); };
+  new IntersectionObserver((seen, io) => {
+    if (!seen.some((e) => e.isIntersecting)) return;
+    io.disconnect(); mapFrame.src = mapFrame.dataset.src;
+  }, { rootMargin: "200px" }).observe(mapFrame);
 }
 
 // Station history card: last 24 hours / 7 days / 30 days of one measurement
@@ -275,5 +231,5 @@ initHistory();
 buildPicker();
 loadPlace();
 loadOverview();
-initMap().then(renderPins);
+initMap();
 

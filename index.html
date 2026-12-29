@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fintry Weather Station – Dundee, Angus &amp; Fife</title>
 <meta name="description" content="Live forecasts, rain radar and storm watch for Fintry, Dundee and across Tayside, Angus and Fife.">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#091627">
@@ -94,14 +93,10 @@
   </section>
 
   <section id="map" class="card">
-    <h2>Radar &amp; temperatures</h2>
+    <h2>Live rain and snow radar</h2>
     <div class="livelinks"><a class="livemaps" href="https://leeb9972.github.io/fintry-weather-live/"><strong>Open live maps</strong><span>Full-screen animated rain, snow, wind, cloud, lightning and aurora</span></a>
     <a class="livemaps" href="https://leeb9972.github.io/fintry-weather-live/#rivers"><strong>Rivers and floods</strong><span>River levels, flood warnings and flood risk areas</span></a></div>
-    <div id="mapEl"></div>
-    <div class="maptools">
-      <button id="playBtn" type="button">▶ Play radar</button>
-      <span id="radarTime"></span>
-    </div>
+    <iframe id="mapEl" data-src="../fintry-weather-live/?embed" title="Live rain and snow radar around Fintry"></iframe>
   </section>
 
   <section id="week" class="card">
@@ -117,7 +112,6 @@
 
 <div id="site-footer"></div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="common.js"></script>
 <script src="app.js"></script>
 <script src="signals.js"></script>
