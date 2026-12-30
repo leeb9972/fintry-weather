@@ -190,13 +190,65 @@ async function loadHills() {
   } catch (e) { $("hills").innerHTML = `<tr><td>Couldn't load hill forecasts (${esc(e.message)}).</td></tr>`; }
 }
 
+// Chance of snow: ECMWF runs the same forecast about 50 times from slightly different starting points.
+// The share of runs with snow on a day is the chance of snow that day.
+// Returns one row per UK day: { t, runs, any, cm1 }, where any = runs with 0.1 cm or more and cm1 = 1 cm or more.
+function snowChance(hourly, now) {
+  const runs = Object.keys(hourly).filter((k) => /^snowfall(_member\d+)?$/.test(k)).map((k) => hourly[k]);
+  const days = new Map();
+  hourly.time.forEach((sec, i) => {
+    if (sec * 1000 <= now) return;
+    const t = sec * 1000 - HOUR; // each value is the snow that fell in the hour before its time
+    const key = fmtTime(t, { year: "numeric", month: "2-digit", day: "2-digit" });
+    if (!days.has(key)) days.set(key, { t: Math.max(t, now), idx: [] });
+    days.get(key).idx.push(i);
+  });
+  return [...days.values()].map(({ t, idx }) => {
+    const totals = runs.filter((v) => idx.every((i) => Number.isFinite(v[i]))).map((v) => idx.reduce((a, i) => a + v[i], 0));
+    const count = (cm) => totals.filter((x) => x >= cm - 1e-9).length;
+    return { t, runs: totals.length, any: count(0.1), cm1: count(1) };
+  }).filter((d) => d.runs >= 20).slice(0, 7);
+}
+
+async function loadChance() {
+  const s = SITES[sel];
+  $("chance").hidden = !!s.hill; // the ensemble grid is about 25 km, too coarse for a summit
+  if (s.hill) return;
+  $("chanceBody").innerHTML = '<div class="loading">Loading chance of snow…</div>';
+  let html;
+  try {
+    const res = await fetch(`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${s.lat}&longitude=${s.lon}` +
+      "&hourly=snowfall&models=ecmwf_ifs025&forecast_days=7&timeformat=unixtime&timezone=Europe%2FLondon", { signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw new Error("Open-Meteo " + res.status);
+    const now = Date.now(), days = snowChance((await res.json()).hourly, now);
+    if (!days.length) throw new Error("No current forecast");
+    const pct = (n, d) => Math.round((n / d.runs) * 100);
+    const date = (t, o) => fmtTime(t, o), full = { weekday: "long", day: "numeric", month: "long" };
+    const isToday = (t) => date(t, full) === date(now, full);
+    const best = days.reduce((a, b) => (b.any / b.runs > a.any / a.runs ? b : a));
+    const headline = pct(best.any, best) < 10
+      ? "<strong>Snow unlikely</strong>No day has more than a 1 in 10 chance of snow."
+      : `<strong>Most likely: ${isToday(best.t) ? "today" : date(best.t, full)}</strong>${best.any} of ${best.runs} forecasts show snow.`;
+    html = `<div class="alert ${pct(best.any, best) >= 50 ? "amber" : ""}">${headline}</div><ul class="chance">` + days.map((d) =>
+      `<li><b>${isToday(d.t) ? "Today" : date(d.t, { weekday: "short", day: "numeric", month: "short" })}</b>
+        <span class="track" aria-hidden="true"><i style="width:${pct(d.any, d)}%"></i></span>
+        <span class="pct">${pct(d.any, d)}%</span><span class="sub">1 cm or more: ${pct(d.cm1, d)}%</span></li>`).join("") +
+      '</ul><small class="sub">The share of forecasts with at least 0.1 cm of snow falling that day. It may not lie. Covers a wide area, so high ground can differ. Not an official warning.</small>';
+  } catch {
+    html = '<div class="loading">Chance of snow is unavailable right now.</div>';
+  }
+  if (SITES[sel] === s) $("chanceBody").innerHTML = html; // ignore a slow reply for a place no longer selected
+}
+
 function pick(i) {
   sel = i;
   [...$("picker").children].forEach((b, k) => b.classList.toggle("on", k === i));
   const u = new URL(location); u.searchParams.set("p", i); history.replaceState(null, "", u);
   load();
+  loadChance();
 }
 
 renderChrome("snow");
 makePicker($("picker"), SITES, sel, pick);
 load();
+loadChance();
